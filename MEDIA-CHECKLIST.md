@@ -27,7 +27,6 @@ the ones that turn claims into evidence.
 | SS-01 | Show Scout | Screenshot | Watchlist page, populated with real titles |
 | SS-02 | Show Scout | Recording | Fuzzy search finding a misspelled title |
 | SS-03 | Show Scout | Screenshot | Admin review queue with a rejected row visible |
-| SS-04 | Show Scout | Screenshot | Expo app in a simulator (skip if not presentable) |
 | PD-01 | Paper Doc | Screenshot | Admin dashboard on load |
 | PD-02 | Paper Doc | Recording | Buying a five-pack: page → Stripe → balance updates |
 | PD-03 | Paper Doc | Recording | Word doc import populating a full test |

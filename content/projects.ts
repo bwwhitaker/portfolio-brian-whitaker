@@ -62,11 +62,7 @@ export const projects: Project[] = [
 		repo: 'bwwhitaker/show-scout',
 		standfirst:
 			'Regional theatre programming is announced in a hundred places and indexed in none. Show Scout watches for the shows you want to see and tells you when one lands in a city you care about.',
-		outcomes: [
-			'REVISE: waitlist signups since the coming-soon page went up',
-			'REVISE: performances indexed / venues scraped',
-			'Matching runs unattended on a schedule — no manual curation step',
-		],
+		outcomes: ['Matching runs unattended on a schedule — no manual curation step'],
 		evidence: ['product', 'engineering', 'ai'],
 		featured: true,
 	},
@@ -102,15 +98,13 @@ export const projects: Project[] = [
 		period: '2026 – present',
 		status: 'In development',
 		stack: ['Go', 'TikTok Display API', 'OAuth 2.0', 'Supabase / Postgres', 'GitHub Actions', 'Next.js (dashboard)'],
-		links: [
-			{ label: 'Source', href: 'https://github.com/bwwhitaker/paper-doc-social-poller' },
-		],
+		links: [{ label: 'Source', href: 'https://github.com/bwwhitaker/paper-doc-social-poller' }],
 		repo: 'bwwhitaker/paper-doc-social-poller',
 		standfirst:
 			'Social is the marketing channel Paper Doc Tutoring is betting on for now, and social APIs only report current totals. A small Go job takes a daily snapshot so there is a history to learn from, and the admin dashboard charts it.',
 		outcomes: [
-			'REVISE: days of history recorded / posts tracked',
-			'REVISE: a decision the data changed (what to post more or less of)',
+			'100 days of history tracked',
+			'Focus on consistent formula of top 5 ideas and focus less on skits',
 			'Runs unattended daily, and one failing account never blocks the others',
 		],
 		evidence: ['product', 'engineering'],
@@ -250,7 +244,7 @@ export const skills: { label: string; items: string }[] = [
 	{ label: 'Languages', items: 'TypeScript, JavaScript, Python, SQL' },
 	{
 		label: 'Frameworks',
-		items: 'React, Next.js (App Router), React Native/Expo, Node/Express, Tailwind, Vitest',
+		items: 'React, Next.js (App Router), Node/Express, Tailwind, Vitest',
 	},
 	{
 		label: 'Data',

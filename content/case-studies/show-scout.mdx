@@ -10,11 +10,10 @@ So the product question was not "how do I build a theatre database". It was:
 what is the smallest system that can tell someone something they would have
 missed, without either of us doing any work?
 
-<Callout label="The framing that mattered">
-Every feature had to answer to one test — does this reduce the number of times
-a user has to check something? Search is not the product. The message is the
-product. That test killed several features I wanted to build, including a
-browsable national calendar.
+<Callout label='The framing that mattered'>
+	Every feature had to answer to one test — does this reduce the number of times a user has to check something? Search
+	is not the product. The message is the product. That test killed several features I wanted to build, including a
+	browsable national calendar.
 </Callout>
 
 ## What it does
@@ -23,16 +22,17 @@ You add shows to a watchlist and cities you would travel to. After that you do
 nothing. When a performance turns up that matches both, you get a message.
 
 <MediaSlot
-  id="SS-01"
-  kind="screenshot"
-  what="The watchlist page with four or five shows added and a city list beside it"
-  framing="Desktop, full width, light theme. Populate with real, recognisable titles — not Lorem. Crop to the content column, not the whole browser chrome."
-  purpose="First proof the thing is real. This is the shot a reader looks at before deciding whether to keep reading."
+	id='SS-01'
+	src='/media/play-matches.png'
+	aspect='2078 / 1364'
+	kind='screenshot'
+	what='The home page listing four new matches in New York'
+	alt='Show Scout home page: four new matches in New York, each with a Matched badge, venue and time, and Get tickets and Dismiss buttons.'
 />
 
 ## How a match becomes a message
 
-<FlowDiagram id="show-scout-pipeline" />
+<FlowDiagram id='show-scout-pipeline' />
 
 ## The hard part was time
 
@@ -40,37 +40,35 @@ A performance has a date and a time, and both are meaningless without a place.
 A 7:30pm curtain in Ashland is not the same instant as a 7:30pm curtain in
 Chicago, and a user in a third timezone needs to be told about both correctly.
 
-I settled this at the schema layer rather than in application code, so that
-every consumer of a performance row — the matcher, the email template, the
-mobile app — inherits the same answer instead of each re-deriving it.
+My first design tried to settle this entirely in the database: a generated
+`local_date` column derived from the venue's timezone. It doesn't work. Postgres
+generated columns must be immutable, and a timezone looked up from another table
+is not. So the shipped schema is flatter and simpler. Each performance stores
+the instant as a `timestamptz` and carries its own IANA `timezone` string.
+Comparison uses the instant. Display converts it with the stored zone.
 
 <CodeSample
-  file="supabase/migrations/…_performances.sql"
-  language="sql"
-  why="Storing the instant and the venue's zone separately. The instant is for comparison; the zone is for display."
-  code={`
-create table performances (
-  id            uuid primary key default gen_random_uuid(),
-  production_id uuid not null references productions(id),
-  venue_id      uuid not null references venues(id),
-  -- the moment in time, always UTC
-  show_datetime timestamptz not null,
-  -- what the audience sees on the ticket
-  local_date    date generated always as (
-                  (show_datetime at time zone venue_timezone())::date
-                ) stored,
-  status        text not null default 'pending'
-                check (status in ('pending','approved','rejected'))
+	file='supabase/migrations/…_performances.sql'
+	language='sql'
+	why='The instant and the zone live side by side on the row. The instant is for comparison; the zone is for display.'
+	code={`
+create table public.performances (
+  id            uuid not null default gen_random_uuid(),
+  play_title    text not null,
+  city          text not null,
+  venue         text null,
+  state         text null,
+  country       text null,
+  ticket_url    text null,
+  -- the moment in time (timestamptz, normalised to UTC)
+  show_datetime timestamptz null,
+  -- IANA zone for display, e.g. 'America/Los_Angeles'
+  timezone      text null,
+  created_at    timestamptz null default now(),
+  constraint performances_pkey primary key (id)
 );
 `}
 />
-
-<Revise>
-Replace the snippet above with the real migration once you have settled the
-generated-column approach — and if you went a different way, say so here. A
-case study that admits a rewrite reads better than one that pretends the first
-design held.
-</Revise>
 
 ## The matching job
 
@@ -83,10 +81,10 @@ query plan, one transaction, and the write into `matches` is the same statement
 that found them.
 
 <CodeSample
-  file="supabase/functions/match_watchlist_to_performances.sql"
-  language="sql"
-  why="The whole matching product in one statement. The ON CONFLICT clause is what makes the job safe to run twice."
-  code={`
+	file='supabase/functions/match_watchlist_to_performances.sql'
+	language='sql'
+	why='The whole matching product in one statement. The ON CONFLICT clause is what makes the job safe to run twice.'
+	code={`
 insert into matches (user_id, performance_id, matched_at)
 select w.user_id, p.id, now()
 from watchlist w
@@ -99,101 +97,91 @@ on conflict (user_id, performance_id) do nothing;
 `}
 />
 
-<Callout label="Why the send is a separate job">
-Matching and notifying run on different schedules and fail independently. A
-SendGrid outage should not stop the catalogue from matching, and a bad matching
-deploy should not put a hundred wrong emails in front of users before I notice.
-The `matches` table is the seam: it is both the join result and the ledger of
-what has been sent.
+<Callout label='Why the send is a separate job'>
+	Matching and notifying run on different schedules and fail independently. A SendGrid outage should not stop the
+	catalogue from matching, and a bad matching deploy should not put a hundred wrong emails in front of users before I
+	notice. The `matches` table is the seam: it is both the join result and the ledger of what has been sent.
 </Callout>
 
 <MediaSlot
-  id="SS-02"
-  kind="recording"
-  what="Adding a show to the watchlist, typed with a deliberate misspelling, and the fuzzy search still finding it"
-  framing="10–15 seconds, screen only, no audio, no cursor trails. Type slowly enough to read. Loop cleanly — start and end on the same view."
-  purpose="Fuzzy search via pg_trgm is a sentence in the prose and a delight in motion. This is the single highest-value recording on the site."
-  aspect="16 / 10"
+	id='SS-02'
+	src='/media/watchlist-search.mp4'
+	kind='recording'
+	what='Adding a show to the watchlist, typed with a deliberate misspelling, and the fuzzy search still finding it'
+	aspect='16 / 10'
+	caption='Typing "Meddea" and still finding the shows using fuzzy matching via pg_trgm.'
 />
 
-## Where Claude sits in the product
+<MediaSlot
+	id='SS-04'
+	src='/media/add-show.png'
+	aspect='2172 / 1392'
+	kind='screenshot'
+	what="The Add a show form, opened from the Can't find your show? link when a search turns up nothing"
+	alt='Show Scout Add a show form with title, author, year and genre filled in for Some Like It Hot, and a notice that the show is visible immediately but an admin will validate it before it appears for all users.'
+	caption='When search finds nothing, users can add the show themselves. It is visible to them straight away and to everyone else once I approve it.'
+/>
 
-<Revise>
-This section is the one AI-product-engineer hiring managers will read closest.
-Be concrete: what exactly does the Claude API call do, what does the prompt
-receive, what happens when it returns something wrong, and how do you know?
-Write it as an engineering decision, not a feature announcement.
-</Revise>
+## Scraped data is a proposal
 
 Scraped listings arrive as free text. Titles vary, venues abbreviate, and the
-same production appears under three names in a week. Claude normalises those
-into a candidate record, which then goes to a human — me — for approval rather
-than straight into the catalogue.
+same production appears under three names in a week. None of it goes straight
+into the catalogue. Every scraped row lands in an admin review queue, where I
+approve or reject it before it can match anyone.
 
-<Callout label="The design constraint">
-The model proposes, it does not publish. Everything it produces lands in the
-admin review queue with a soft-reject path, so a bad extraction becomes a
-rejected row rather than a wrong email. Cost of a false positive here is a user
-driving to a theatre for a show that is not on.
+<Callout label='The design constraint'>
+	The scraper proposes, it does not publish. Everything it produces lands in the admin review queue with a soft-reject
+	path, so a bad extraction becomes a rejected row rather than a wrong email. Cost of a false positive here is a user
+	driving to a theatre for a show that is not on.
 </Callout>
 
 <MediaSlot
-  id="SS-03"
-  kind="screenshot"
-  what="The admin review queue with a mix of pending, approved and soft-rejected rows"
-  framing="Show at least one rejected row so the soft-delete story is visible. Blur or replace any real venue contact details."
-  purpose="Evidence of the human-in-the-loop decision, which is the substance of the AI section."
+	id='SS-03'
+	src='/media/admin-queue.png'
+	aspect='2172 / 986'
+	alt='Show Scout admin page titled Pending approval, listing two user-submitted shows with Reject, Edit and Approve buttons.'
+	caption='The admin queue: submitted shows wait here until I approve, edit or reject them. Rejected rows are soft-deleted, so they drop out of this view but stay in the database.'
+	kind='screenshot'
+	what='The admin review queue with a mix of pending, approved and soft-rejected rows'
 />
 
 ## Decisions
 
 <Decisions
-  rows={[
-    {
-      decision: "Matching as a Postgres function on pg_cron",
-      instead: "A Node worker looping over users",
-      because:
-        "One query plan instead of N+1 over the network, and the write happens in the same transaction that found the match.",
-    },
-    {
-      decision: "A separate Python scraper on Railway",
-      instead: "Scraping inside the Next.js app",
-      because:
-        "Scraping is bursty and slow. Keeping it off the request-handling runtime means a hung fetch cannot degrade the site.",
-    },
-    {
-      decision: "Soft rejects in the admin queue",
-      instead: "Deleting bad scraped rows",
-      because:
-        "A deleted row gets re-proposed on the next scrape. A rejected row is a memory.",
-    },
-    {
-      decision: "Incremental TypeScript migration",
-      instead: "A big-bang rewrite or staying on JS",
-      because:
-        "Supabase generates types from the schema, so the payoff concentrates in the data layer — that is where I converted first.",
-    },
-    {
-      decision: "Coming-soon page with waitlist capture",
-      instead: "Waiting for feature completeness to launch",
-      because:
-        "Demand evidence before the notification volume matters. REVISE with what the waitlist actually told you.",
-    },
-  ]}
+	rows={[
+		{
+			decision: 'Matching as a Postgres function on pg_cron',
+			instead: 'A Node worker looping over users',
+			because:
+				'One query plan instead of N+1 over the network, and the write happens in the same transaction that found the match.',
+		},
+		{
+			decision: 'A separate Python scraper on Railway',
+			instead: 'Scraping inside the Next.js app',
+			because:
+				'Scraping is bursty and slow. Keeping it off the request-handling runtime means a hung fetch cannot degrade the site.',
+		},
+		{
+			decision: 'Soft rejects in the admin queue',
+			instead: 'Deleting bad scraped rows',
+			because: 'A deleted row gets re-proposed on the next scrape. A rejected row is a memory.',
+		},
+		{
+			decision: 'Incremental TypeScript migration',
+			instead: 'A big-bang rewrite or staying on JS',
+			because:
+				'Supabase generates types from the schema, so the payoff concentrates in the data layer — that is where I converted first.',
+		},
+		{
+			decision: 'Coming-soon page with waitlist capture',
+			instead: 'Waiting for feature completeness to launch',
+			because:
+				'Demand evidence before the notification volume matters. It is too early to say what the waitlist shows.',
+		},
+	]}
 />
 
 ## What is not done
 
-- <Revise>Be honest and specific here. Unfinished work described precisely reads as judgement; described vaguely it reads as an excuse.</Revise>
-- The React Native / Expo companion app is scaffolded and lives in its own repo.
 - Monetization is designed but not switched on — lifetime-subscription caps
   against Stripe, chosen over Patreon for entitlement control.
-
-<MediaSlot
-  id="SS-04"
-  kind="screenshot"
-  what="The Expo app running in a simulator, showing the watchlist"
-  framing="9:16 device frame, one screen only. Skip this slot entirely if the mobile app is not presentable — a missing shot is better than a weak one."
-  purpose="Shows the system extends past the web app."
-  aspect="9 / 16"
-/>
