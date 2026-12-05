@@ -8,7 +8,6 @@ const LENSES = [
   { id: "all", label: "Everything" },
   { id: "product", label: "Product decisions" },
   { id: "engineering", label: "Engineering" },
-  { id: "ai", label: "AI in the product" },
 ] as const;
 
 type Lens = (typeof LENSES)[number]["id"];

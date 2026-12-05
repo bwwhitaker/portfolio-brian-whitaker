@@ -36,6 +36,8 @@ type Props = {
   aspect?: string;
   /** Caption shown under real media. */
   caption?: string;
+  /** Max display width for real media, e.g. "320px". Centered; full width if unset. */
+  size?: string;
 };
 
 const KIND_LABEL: Record<Props["kind"], string> = {
@@ -56,11 +58,15 @@ export default function MediaSlot({
   poster,
   aspect = "16 / 9",
   caption,
+  size,
 }: Props) {
   if (src) {
     const isVideo = /\.(mp4|webm|mov)$/i.test(src);
     return (
-      <figure className="bleed my-8">
+      <figure
+        className="bleed my-8"
+        style={size ? { maxWidth: size, marginInline: "auto" } : undefined}
+      >
         <div
           className="overflow-hidden border border-rule bg-raised"
           style={{ aspectRatio: aspect }}
