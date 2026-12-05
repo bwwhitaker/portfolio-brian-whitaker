@@ -42,7 +42,7 @@ export type Project = {
 	/** The "so what" — revise these with real numbers once you have them. */
 	outcomes: string[];
 	/** Roles this project is evidence for. Used to filter on the index page. */
-	evidence: ('product' | 'engineering' | 'ai')[];
+	evidence: ('product' | 'engineering')[];
 	featured: boolean;
 };
 
@@ -54,7 +54,7 @@ export const projects: Project[] = [
 		role: 'Solo — product, design, engineering',
 		period: '2025 – present',
 		status: 'In development',
-		stack: ['Next.js App Router', 'TypeScript', 'Supabase / Postgres', 'pg_cron', 'Claude API', 'Twilio', 'SendGrid'],
+		stack: ['Next.js App Router', 'TypeScript', 'Supabase / Postgres', 'pg_cron', 'Twilio', 'SendGrid'],
 		links: [
 			{ label: 'Live site', href: 'https://show-scout.com' },
 			{ label: 'Source', href: 'https://github.com/bwwhitaker/show-scout' },
@@ -63,7 +63,7 @@ export const projects: Project[] = [
 		standfirst:
 			'Regional theatre programming is announced in a hundred places and indexed in none. Show Scout watches for the shows you want to see and tells you when one lands in a city you care about.',
 		outcomes: ['Matching runs unattended on a schedule — no manual curation step'],
-		evidence: ['product', 'engineering', 'ai'],
+		evidence: ['product', 'engineering'],
 		featured: true,
 	},
 	{
@@ -82,8 +82,7 @@ export const projects: Project[] = [
 		standfirst:
 			'My co-founder tutors. Everything around that — selling hours, tracking them, authoring tests, proctoring them, grading them — is software I built so a two-person business can run like a bigger one.',
 		outcomes: [
-			'REVISE: hours sold / students enrolled since launch',
-			'REVISE: time to author a full practice test, before vs. after the Word importer',
+			'Word importer reduce time to author a test from 1 hour to 10 minutes',
 			'Scope cut to lesson packages for launch; tests and video deferred behind feature flags',
 		],
 		evidence: ['product', 'engineering'],
@@ -257,7 +256,7 @@ export const skills: { label: string; items: string }[] = [
 	{
 		label: 'AI',
 		items:
-			'Claude API integration, LLM-assisted workflows with human-in-the-loop review, AI-assisted prototyping and discovery',
+			'Claude API integration, AI-assisted prototyping and discovery',
 	},
 	{
 		label: 'Platforms',

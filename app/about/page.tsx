@@ -50,10 +50,6 @@ export default function About() {
 							Put logic where it belongs, not where it is easiest. Matching lives in Postgres; game rules live outside
 							React; parsers are deterministic.
 						</li>
-						<li>
-							Models propose, people publish. Anything an LLM produces in my products goes through a review queue before
-							a user sees it.
-						</li>
 					</ul>
 
 					<h2>Skills</h2>

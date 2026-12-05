@@ -1,32 +1,30 @@
 ## A two-person company that needs to behave like a bigger one
 
-My co-founder tutors — AP prep, SAT prep, college admissions. She is the entire
-delivery capacity of the business. Every hour she spends on scheduling,
-invoicing, chasing payment, or formatting a practice test is an hour she is not
+My co-founder tutors — AP prep, SAT prep, college admissions. He is the entire
+delivery capacity of the business. Every hour he spends on scheduling,
+invoicing, chasing payment, or formatting a practice test is an hour he is not
 teaching, and there is no second tutor to absorb it.
 
 That constraint set the product strategy. Not "what would a tutoring platform
 have", but: what work can software take off the one person who cannot be
 duplicated?
 
-<Callout label="The scoping decision">
-We launch with paid lesson packages and nothing else. Practice tests, subject
-subscriptions and the video library are all built or part-built, and all hidden
-behind feature flags. Tests roll out next, video after that. Shipping the
-revenue path first meant the business could take money months before the
-product was "finished".
+<Callout label='The scoping decision'>
+	We launch with paid lesson packages and nothing else. Practice tests, subject subscriptions and the video library are
+	all built or part-built, and all hidden behind feature flags. Tests roll out next, video after that. Shipping the
+	revenue path first meant the business could take money months before the product was "finished".
 </Callout>
 
 ## How it fits together
 
-<FlowDiagram id="paper-doc-architecture" />
+<FlowDiagram id='paper-doc-architecture' />
 
 <MediaSlot
-  id="PD-01"
-  kind="screenshot"
-  what="The admin dashboard on first load — subjects, tests, lesson balances"
-  framing="Desktop, sidebar expanded. Use realistic subject names. Redact student names."
-  purpose="Establishes the scale of what got built. Readers underestimate two-person products until they see an admin."
+	id='PD-01'
+	kind='screenshot'
+	aspect='2880 / 1384'
+	src='/media/PaperDocDashboard.png'
+	alt='Screenshot of Admin dashboard, showing students and published tests'
 />
 
 ## Selling time, then tracking it
@@ -52,7 +50,7 @@ create or replace function consume_lesson_minutes(
   p_student_id uuid,
   p_minutes    int
 ) returns table (lot_id uuid, minutes_taken int)
-language plpgsql as $$
+language plpgsql as $function$
 declare
   remaining int := p_minutes;
   lot       record;
@@ -74,13 +72,16 @@ begin
 
     remaining := remaining - minutes_taken;
     return next;
-  end loop;
 
-  if remaining > 0 then
-    raise exception 'insufficient balance: % minutes short', remaining;
-  end if;
+end loop;
+
+if remaining > 0 then
+raise exception 'insufficient balance: % minutes short', remaining;
+end if;
 end;
-$$;
+
+$function$
+;
 `}
 />
 
@@ -90,40 +91,41 @@ business whose entire growth mechanism is parents recommending it to other
 parents.
 
 <MediaSlot
-  id="PD-02"
-  kind="recording"
-  what="Buying a five-pack end to end: package page, Stripe Checkout, back to a student page showing the new balance"
-  framing="20–30 seconds. Use Stripe test mode and the 4242 card. Cut the card-typing down to a couple of seconds. No audio."
-  purpose="The single clearest proof of full-stack work on this site — a real payment, a webhook, and state changing as a result."
+	id='PD-02'
+	kind='recording'
+	src='/media/BuyLessons.mp4'
+	aspect='1920 / 968'
+	what='Buying a five-pack end to end: package page, Stripe Checkout, back to a student page showing the new balance'
+	framing='20–30 seconds. Use Stripe test mode and the 4242 card. Cut the card-typing down to a couple of seconds. No audio.'
+	purpose='The single clearest proof of full-stack work on this site — a real payment, a webhook, and state changing as a result.'
 />
 
 <Decisions
-  rows={[
-    {
-      decision: "Balances in minutes",
-      instead: "Balances in lessons",
-      because:
-        "Group size and duration vary. A lesson-denominated balance stops being true the first time someone books 90 minutes.",
-    },
-    {
-      decision: "Stripe Checkout",
-      instead: "Patreon",
-      because:
-        "Entitlement has to be enforceable in our own database. Patreon gives you a payment, not a permission model.",
-    },
-    {
-      decision: "No expiry on credits",
-      instead: "Twelve-month expiry",
-      because:
-        "Referral is the growth channel. Breakage revenue is not worth a parent telling another parent we took their money.",
-    },
-    {
-      decision: "Daily purchase caps per package duration",
-      instead: "Unlimited booking",
-      because:
-        "There is exactly one tutor. The product must not sell time that cannot be delivered.",
-    },
-  ]}
+	rows={[
+		{
+			decision: 'Balances in minutes',
+			instead: 'Balances in lessons',
+			because:
+				'Group size and duration vary. A lesson-denominated balance stops being true the first time someone books 90 minutes.',
+		},
+		{
+			decision: 'Stripe Checkout',
+			instead: 'Patreon',
+			because:
+				'Entitlement has to be enforceable in our own database. Patreon gives you a payment, not a permission model.',
+		},
+		{
+			decision: 'No expiry on credits',
+			instead: 'Twelve-month expiry',
+			because:
+				'Referral is the growth channel. Breakage revenue is not worth a parent telling another parent we took their money.',
+		},
+		{
+			decision: 'Daily purchase caps per package duration',
+			instead: 'Unlimited booking',
+			because: 'There is exactly one tutor. The product must not sell time that cannot be delivered.',
+		},
+	]}
 />
 
 ## The authoring problem
@@ -137,10 +139,9 @@ I split both into focused sub-components against a shared helpers module —
 `IntroScreen`, `ActiveTestView`, `QuestionPanel`, `ResultsScreen`,
 `StimulusBanner`, `ImageLightbox`, `ExplanationSection` on the student side.
 
-<Callout label="Worth saying out loud">
-This was maintenance work with no user-visible output, done in the middle of a
-launch push. I did it because the next three features all touched those two
-files, and the alternative was paying interest on every one of them.
+<Callout label='Worth saying out loud'>
+	This was maintenance work with no user-visible output, done in the middle of a launch push. I did it because the next
+	three features all touched those two files, and the alternative was paying interest on every one of them.
 </Callout>
 
 The bigger authoring win was upstream. Test content arrives as Word documents,
@@ -159,28 +160,30 @@ export function parseBlock(raw) {
   const fields = {};
   let current = null;
 
-  for (const line of raw.split('\\n')) {
-    const match = line.match(/^([A-Z_]+):\\s?(.*)$/);
-    if (match && LABELS.includes(match[1])) {
-      current = match[1];
-      fields[current] = match[2];
-    } else if (current) {
-      fields[current] += '\\n' + line;   // continuation, not a new field
-    }
-  }
+for (const line of raw.split('\\n')) {
+const match = line.match(/^([A-Z_]+):\\s?(.\*)$/);
+if (match && LABELS.includes(match[1])) {
+current = match[1];
+fields[current] = match[2];
+} else if (current) {
+fields[current] += '\\n' + line; // continuation, not a new field
+}
+}
 
-  if (!fields.Q) throw new ParseError('block has no Q: line', raw);
-  return normalise(fields);
+if (!fields.Q) throw new ParseError('block has no Q: line', raw);
+return normalise(fields);
 }
 `}
 />
 
 <MediaSlot
-  id="PD-03"
-  kind="recording"
-  what="Pasting or importing a Word doc and watching a full test populate in the editor"
-  framing="15–20 seconds. Show the source document briefly, then the result. This is the moment the time saving becomes obvious."
-  purpose="Turns 'I built an importer' into a visible before-and-after."
+	id='PD-03'
+	kind='recording'
+	src='/media/TestCreation.mp4'
+	aspect='1920 / 1316'
+	what='Pasting or importing a Word doc and watching a full test populate in the editor'
+	framing='15–20 seconds. Show the source document briefly, then the result. This is the moment the time saving becomes obvious.'
+	purpose="Turns 'I built an importer' into a visible before-and-after."
 />
 
 ## The exam runtime
@@ -199,27 +202,37 @@ reveal that is configurable between immediate and end-of-test.
   question stay visible at every width; the question-number nav collapses first.
 
 <MediaSlot
-  id="PD-04"
-  kind="recording"
-  what="Sitting a question with a table stimulus, locking in an answer, and the explanation revealing"
-  framing="Show the immediate reveal mode. 12–18 seconds. Include one horizontal scroll of the table to show the custom scrollbar."
-  purpose="Demonstrates the reveal modes and the custom scroll work in one take."
+	id='PD-04'
+	src='/media/TakeTestExample.mp4'
+	aspect='1920 / 1200'
+	kind='recording'
+	what='Sitting a question with a table stimulus, locking in an answer, and the explanation revealing'
+	framing='Show the immediate reveal mode. 12–18 seconds. Include one horizontal scroll of the table to show the custom scrollbar.'
+	purpose='Demonstrates the reveal modes and the custom scroll work in one take.'
 />
 
 <MediaSlot
   id="PD-05"
   kind="screenshot"
-  what="The same test view at a narrow width, nav collapsed, stimulus and question both still readable"
-  framing="Pair this with PD-04 side by side if you can — responsive work only reads as work when the two states sit next to each other."
-  purpose="Evidence for the responsive layout paragraph above."
-  aspect="9 / 16"
+
+src='/media/NarrowTestView.png'
+aspect='810 / 1648'
+size='320px'
+alt='Phone-width view of an AP Human Geography practice test, with a horizontally scrolling table of city populations above question 1 of 11 and its answer choices'
+what="The same test view at a narrow width, nav collapsed, stimulus and question both still readable"
+framing="Pair this with PD-04 side by side if you can — responsive work only reads as work when the two states sit next to each other."
+purpose="Evidence for the responsive layout paragraph above."
+
 />
 
 ## What I would tell you if you asked in an interview
 
-<Revise>
-Write two or three sentences here in your own voice about what this project
-taught you that your PM roles did not. The honest version — where you were
-wrong, what you cut, what you would build differently — lands better than a
-summary of features. Interviewers ask this exact question.
-</Revise>
+I spent a significant amount of time on video storage and streaming before we
+determined that video wasn't the most profitable starting point. A major factor
+was my co-founder's limited time: while the site could be built, it wasn't yet
+valuable for him to spend that time creating videos. We reordered the roadmap:
+paid lessons first, tests next, video after that. Next time I would limit
+complexity at the start and validate that people will pay for a subscription
+before building the infrastructure behind it. The project also pushed me to weigh
+decisions from both product and engineering sides, such as choosing Stripe over
+Patreon so that access could be enforced in our own database.
